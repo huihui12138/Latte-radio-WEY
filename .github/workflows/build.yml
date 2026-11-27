@@ -19,9 +19,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Build Debug APK with System Gradle
-        run: |
-          gradle assembleDebug --no-daemon --stacktrace
+      - name: Setup Gradle 7.5.1
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '7.5.1'
+          cache-disabled: true
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload Built APK
         uses: actions/upload-artifact@v4
