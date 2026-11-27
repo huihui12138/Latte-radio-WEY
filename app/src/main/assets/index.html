@@ -7,12 +7,15 @@
   <style>
     :root {
       --bg-dark: #0b0f19;
-      --card-bg: rgba(22, 28, 45, 0.75);
+      --card-bg: rgba(16, 22, 34, 0.8);
       --card-border: rgba(255, 255, 255, 0.08);
       --accent: #2dd4bf;
       --accent-glow: rgba(45, 212, 191, 0.3);
       --text-main: #f8fafc;
       --text-sub: #94a3b8;
+      --icon-color: #d1d5db;
+      --icon-hover: #ffffff;
+      --btn-center-bg: rgba(255, 255, 255, 0.09);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
@@ -30,7 +33,7 @@
       top: 0; left: 0; right: 0; bottom: 0;
       background-size: cover;
       background-position: center;
-      background-image: linear-gradient(rgba(10, 15, 25, 0.4), rgba(5, 8, 15, 0.85)), url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80');
+      background-image: linear-gradient(rgba(10, 15, 25, 0.4), rgba(5, 8, 15, 0.88)), url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80');
       transition: background-image 0.8s ease-in-out;
       z-index: 1;
     }
@@ -42,7 +45,7 @@
       height: calc(100vh - 84px);
     }
     .left-panel {
-      width: 360px;
+      width: 380px;
       height: 100%;
       background: var(--card-bg);
       backdrop-filter: blur(25px);
@@ -78,10 +81,10 @@
       cursor: pointer;
     }
     .chip.active {
-      background: var(--accent);
-      color: #0b0f19;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
       font-weight: 700;
-      box-shadow: 0 0 12px var(--accent-glow);
+      border-color: rgba(255, 255, 255, 0.3);
     }
     .station-list {
       flex: 1;
@@ -103,8 +106,8 @@
       cursor: pointer;
     }
     .station-item:active, .station-item.active {
-      background: rgba(45, 212, 191, 0.15);
-      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
     }
     .station-item .title {
       font-size: 15px;
@@ -134,7 +137,7 @@
     .geo-tag {
       position: absolute;
       top: 24px;
-      left: 384px;
+      left: 404px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -171,92 +174,129 @@
       position: relative;
       z-index: 2;
       height: 84px;
-      background: rgba(10, 14, 23, 0.88);
+      background: rgba(12, 17, 24, 0.94);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border-top: 1px solid var(--card-border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 28px;
+      padding: 0 32px;
     }
     .station-mini {
       display: flex;
       align-items: center;
       gap: 16px;
-      width: 300px;
+      width: 320px;
     }
-    .like-btn {
-      font-size: 24px;
-      color: rgba(255,255,255,0.3);
+    .drawer-btn {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
+      color: var(--icon-color);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
     }
-    .like-btn.liked { color: #f43f5e; }
+    .drawer-btn:active { background: rgba(255, 255, 255, 0.12); }
     .mini-info .name {
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 700;
       color: #fff;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 200px;
+      max-width: 220px;
     }
     .mini-info .tags {
       font-size: 12px;
-      color: var(--accent);
-      margin-top: 2px;
+      color: var(--text-sub);
+      margin-top: 3px;
       display: flex;
       align-items: center;
       gap: 6px;
     }
-    .controls {
+
+    /* 样式 1:1 复刻截图：深灰白调风格按键组 */
+    .controls-group {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 36px;
     }
-    .btn-ctrl {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      color: #fff;
-      width: 48px;
-      height: 48px;
+    .ctrl-icon-btn {
+      background: transparent;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
       border-radius: 50%;
+      color: var(--icon-color);
+      transition: all 0.15s ease;
+    }
+    .ctrl-icon-btn:hover {
+      color: var(--icon-hover);
+    }
+    .ctrl-icon-btn:active {
+      transform: scale(0.92);
+      opacity: 0.8;
+    }
+    .ctrl-icon-btn svg {
+      fill: currentColor;
+      display: block;
+    }
+
+    /* 核心播放键：灰色半透明半圆底盘，内部为平滑圆角三角 */
+    .ctrl-play-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--btn-center-bg);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 18px;
+      transition: all 0.15s ease;
+      color: #d1d5db;
     }
-    .btn-ctrl:active { transform: scale(0.92); }
-    .btn-play {
-      width: 60px;
-      height: 60px;
-      background: #fff;
-      color: #0b0f19;
-      font-size: 24px;
-      box-shadow: 0 0 20px rgba(255,255,255,0.4);
+    .ctrl-play-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
     }
+    .ctrl-play-btn:active {
+      transform: scale(0.94);
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .ctrl-play-btn svg {
+      fill: currentColor;
+      display: block;
+    }
+
     .volume-box {
       display: flex;
       align-items: center;
-      gap: 12px;
-      width: 240px;
+      gap: 14px;
+      width: 260px;
       justify-content: flex-end;
     }
     .volume-slider {
       -webkit-appearance: none;
       width: 120px;
-      height: 6px;
+      height: 5px;
       border-radius: 3px;
       background: rgba(255,255,255,0.2);
       outline: none;
     }
     .volume-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      background: #fff;
+      background: #e2e8f0;
       cursor: pointer;
     }
   </style>
@@ -286,7 +326,7 @@
     </div>
 
     <div class="geo-tag" id="geoTag">
-      <span style="color:var(--accent)">📍</span> <span id="geoText">中国·西藏纳木错</span>
+      <span style="opacity:0.8">📍</span> <span id="geoText">中国·西藏纳木错</span>
     </div>
 
     <div class="hero-center">
@@ -298,23 +338,52 @@
 
   <div class="bottom-bar">
     <div class="station-mini">
-      <div class="like-btn" id="likeBtn" onclick="toggleLike()">♥</div>
+      <div class="drawer-btn" onclick="toggleDrawer()" title="展开/收起电台列表">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/>
+        </svg>
+      </div>
       <div class="mini-info">
         <div class="name" id="miniTitle">未播放</div>
         <div class="tags"><span id="miniBitrate">HQ</span> • <span id="miniStatus">就绪</span></div>
       </div>
     </div>
 
-    <div class="controls">
-      <div class="btn-ctrl" onclick="toggleDrawer()" title="展开/收起列表">≡</div>
-      <div class="btn-ctrl" onclick="playRandom()" title="随心漫游">🔀</div>
-      <div class="btn-ctrl" onclick="prevStation()" title="上一台">⏮</div>
-      <div class="btn-ctrl btn-play" id="btnPlay" onclick="togglePlay()">▶</div>
-      <div class="btn-ctrl" onclick="nextStation()" title="下一台">⏭</div>
+    <!-- 1:1 复刻的中间控制栏 -->
+    <div class="controls-group">
+      <!-- 随机漫游 -->
+      <button class="ctrl-icon-btn" onclick="playRandom()" title="随心漫游">
+        <svg width="25" height="25" viewBox="0 0 24 24">
+          <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.42l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.12z"/>
+        </svg>
+      </button>
+
+      <!-- 上一台 -->
+      <button class="ctrl-icon-btn" onclick="prevStation()" title="上一台">
+        <svg width="26" height="26" viewBox="0 0 24 24">
+          <path d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm12.21 1.34a1 1 0 0 1 1.5.86v9.6a1 1 0 0 1-1.5.86l-7.2-4.8a1 1 0 0 1 0-1.72l7.2-4.8z"/>
+        </svg>
+      </button>
+
+      <!-- 核心播放/暂停键（圆盘背景 + 柔和圆角灰白键） -->
+      <div class="ctrl-play-btn" id="btnPlay" onclick="togglePlay()" title="播放/暂停">
+        <svg id="playIcon" width="26" height="26" viewBox="0 0 24 24" style="margin-left: 2px;">
+          <path d="M8 6.82v10.36c0 .79.87 1.27 1.54.84l8.14-5.18c.62-.39.62-1.29 0-1.69L9.54 5.98C8.87 5.55 8 6.03 8 6.82z"/>
+        </svg>
+      </div>
+
+      <!-- 下一台 -->
+      <button class="ctrl-icon-btn" onclick="nextStation()" title="下一台">
+        <svg width="26" height="26" viewBox="0 0 24 24">
+          <path d="M18 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm-12.21 1.34a1 1 0 0 0-1.5.86v9.6a1 1 0 0 0 1.5.86l7.2-4.8a1 1 0 0 0 0-1.72l-7.2-4.8z"/>
+        </svg>
+      </button>
     </div>
 
     <div class="volume-box">
-      <span style="font-size:16px;">🔊</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#94a3b8">
+        <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+      </svg>
       <input type="range" class="volume-slider" id="volSlider" min="0" max="1" step="0.05" value="0.8" oninput="changeVol(this.value)">
     </div>
   </div>
@@ -366,6 +435,25 @@
       `).join('');
     }
 
+    function updatePlayIcon(isPlaying) {
+      const btn = document.getElementById('btnPlay');
+      if (isPlaying) {
+        btn.innerHTML = `
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+          </svg>
+        `;
+        document.getElementById('miniStatus').innerText = '播放中';
+      } else {
+        btn.innerHTML = `
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="margin-left: 2px;">
+            <path d="M8 6.82v10.36c0 .79.87 1.27 1.54.84l8.14-5.18c.62-.39.62-1.29 0-1.69L9.54 5.98C8.87 5.55 8 6.03 8 6.82z"/>
+          </svg>
+        `;
+        document.getElementById('miniStatus').innerText = '已暂停';
+      }
+    }
+
     function selectStation(idx) {
       if (idx < 0 || idx >= stations.length) return;
       currentIndex = idx;
@@ -378,12 +466,10 @@
       document.getElementById('miniTitle').innerText = s.name;
       document.getElementById('miniBitrate').innerText = (s.bitrate || 128) + 'K';
       document.getElementById('geoText').innerText = (s.country ? s.country + ' · ' : '') + (s.state || '全球漫游');
-      document.getElementById('btnPlay').innerText = '⏸';
-      document.getElementById('miniStatus').innerText = '播放中';
+      updatePlayIcon(true);
 
-      // 切换壁纸
       const randomBg = wallpapers[Math.floor(Math.random() * wallpapers.length)];
-      document.getElementById('scenicBg').style.backgroundImage = `linear-gradient(rgba(10, 15, 25, 0.4), rgba(5, 8, 15, 0.85)), url('${randomBg}')`;
+      document.getElementById('scenicBg').style.backgroundImage = `linear-gradient(rgba(10, 15, 25, 0.4), rgba(5, 8, 15, 0.88)), url('${randomBg}')`;
 
       renderStations();
     }
@@ -394,13 +480,11 @@
         if (!audio.src) selectStation(currentIndex);
         else {
           audio.play();
-          document.getElementById('btnPlay').innerText = '⏸';
-          document.getElementById('miniStatus').innerText = '播放中';
+          updatePlayIcon(true);
         }
       } else {
         audio.pause();
-        document.getElementById('btnPlay').innerText = '▶';
-        document.getElementById('miniStatus').innerText = '已暂停';
+        updatePlayIcon(false);
       }
     }
 
@@ -420,10 +504,6 @@
 
     function toggleDrawer() {
       document.getElementById('leftPanel').classList.toggle('collapsed');
-    }
-
-    function toggleLike() {
-      document.getElementById('likeBtn').classList.toggle('liked');
     }
 
     function changeVol(v) {
