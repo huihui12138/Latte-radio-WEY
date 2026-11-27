@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>车机漫游电台</title>
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --card-bg: rgba(22, 28, 45, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent: #2dd4bf;
+      --accent-glow: rgba(45, 212, 191, 0.3);
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #000;
+      color: var(--text-main);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .scenic-bg {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-size: cover;
+      background-position: center;
+      background-image: linear-gradient(rgba(10, 15, 25, 0.4), rgba(5, 8, 15, 0.85)), url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80');
+      transition: background-image 0.8s ease-in-out;
+      z-index: 1;
+    }
+    .main-stage {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      height: calc(100vh - 84px);
+    }
+    .left-panel {
+      width: 360px;
+      height: 100%;
+      background: var(--card-bg);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      border-right: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 12px;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .left-panel.collapsed {
+      transform: translateX(-100%);
+      position: absolute;
+    }
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .filter-group::-webkit-scrollbar { display: none; }
+    .chip {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-sub);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      color: #0b0f19;
+      font-weight: 700;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .station-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.2) transparent;
+    }
+    .station-item {
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .station-item:active, .station-item.active {
+      background: rgba(45, 212, 191, 0.15);
+      border-color: var(--accent);
+    }
+    .station-item .title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 220px;
+    }
+    .station-item .badge {
+      font-size: 11px;
+      padding: 3px 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      color: var(--text-sub);
+    }
+    .hero-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 0 40px;
+    }
+    .geo-tag {
+      position: absolute;
+      top: 24px;
+      left: 384px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(255,255,255,0.85);
+      font-size: 16px;
+      font-weight: 500;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      transition: left 0.3s;
+    }
+    .left-panel.collapsed ~ .geo-tag { left: 32px; }
+    .hero-title {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      text-shadow: 0 4px 16px rgba(0,0,0,0.8);
+      max-width: 85%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .hero-subtitle {
+      font-size: 18px;
+      color: rgba(255, 255, 255, 0.7);
+      margin-bottom: 24px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+    .quote-box {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.5);
+      letter-spacing: 2px;
+    }
+    .bottom-bar {
+      position: relative;
+      z-index: 2;
+      height: 84px;
+      background: rgba(10, 14, 23, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+    }
+    .station-mini {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 300px;
+    }
+    .like-btn {
+      font-size: 24px;
+      color: rgba(255,255,255,0.3);
+      cursor: pointer;
+    }
+    .like-btn.liked { color: #f43f5e; }
+    .mini-info .name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 200px;
+    }
+    .mini-info .tags {
+      font-size: 12px;
+      color: var(--accent);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .btn-ctrl {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      color: #fff;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+    }
+    .btn-ctrl:active { transform: scale(0.92); }
+    .btn-play {
+      width: 60px;
+      height: 60px;
+      background: #fff;
+      color: #0b0f19;
+      font-size: 24px;
+      box-shadow: 0 0 20px rgba(255,255,255,0.4);
+    }
+    .volume-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 240px;
+      justify-content: flex-end;
+    }
+    .volume-slider {
+      -webkit-appearance: none;
+      width: 120px;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.2);
+      outline: none;
+    }
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="scenic-bg" id="scenicBg"></div>
+  <div class="main-stage">
+    <div class="left-panel" id="leftPanel">
+      <div class="filter-group">
+        <div class="chip active" onclick="setGenre('', this)">全部</div>
+        <div class="chip" onclick="setGenre('pop', this)">流行</div>
+        <div class="chip" onclick="setGenre('classical', this)">古典</div>
+        <div class="chip" onclick="setGenre('jazz', this)">爵士</div>
+        <div class="chip" onclick="setGenre('rock', this)">摇滚</div>
+        <div class="chip" onclick="setGenre('news', this)">新闻</div>
+      </div>
+      <div class="filter-group">
+        <div class="chip active" onclick="setCountry('', this)">全球</div>
+        <div class="chip" onclick="setCountry('CN', this)">国内</div>
+        <div class="chip" onclick="setCountry('US', this)">美国</div>
+        <div class="chip" onclick="setCountry('JP', this)">日本</div>
+        <div class="chip" onclick="setCountry('GB', this)">英国</div>
+      </div>
+      <div class="station-list" id="stationList">
+        <div style="text-align:center;padding:20px;color:var(--text-sub);">正在加载电台...</div>
+      </div>
+    </div>
+
+    <div class="geo-tag" id="geoTag">
+      <span style="color:var(--accent)">📍</span> <span id="geoText">中国·西藏纳木错</span>
+    </div>
+
+    <div class="hero-center">
+      <div class="hero-title" id="heroTitle">随心漫游电台</div>
+      <div class="hero-subtitle" id="heroSubtitle">长城汽车 · 拿铁 DHT 专属版</div>
+      <div class="quote-box">纯音乐，请欣赏</div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="station-mini">
+      <div class="like-btn" id="likeBtn" onclick="toggleLike()">♥</div>
+      <div class="mini-info">
+        <div class="name" id="miniTitle">未播放</div>
+        <div class="tags"><span id="miniBitrate">HQ</span> • <span id="miniStatus">就绪</span></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="btn-ctrl" onclick="toggleDrawer()" title="展开/收起列表">≡</div>
+      <div class="btn-ctrl" onclick="playRandom()" title="随心漫游">🔀</div>
+      <div class="btn-ctrl" onclick="prevStation()" title="上一台">⏮</div>
+      <div class="btn-ctrl btn-play" id="btnPlay" onclick="togglePlay()">▶</div>
+      <div class="btn-ctrl" onclick="nextStation()" title="下一台">⏭</div>
+    </div>
+
+    <div class="volume-box">
+      <span style="font-size:16px;">🔊</span>
+      <input type="range" class="volume-slider" id="volSlider" min="0" max="1" step="0.05" value="0.8" oninput="changeVol(this.value)">
+    </div>
+  </div>
+
+  <audio id="audioPlayer" preload="none"></audio>
+
+  <script>
+    const audio = document.getElementById('audioPlayer');
+    let stations = [];
+    let currentIndex = 0;
+    let currentGenre = '';
+    let currentCountry = '';
+
+    const wallpapers = [
+      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80',
+      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80',
+      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80',
+      'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=80'
+    ];
+
+    async function fetchStations() {
+      try {
+        let url = 'https://de1.api.radio-browser.info/json/stations/search?limit=60&hidebroken=true&order=clickcount&reverse=true';
+        if (currentGenre) url += `&tag=${encodeURIComponent(currentGenre)}`;
+        if (currentCountry) url += `&countrycode=${encodeURIComponent(currentCountry)}`;
+        
+        const res = await fetch(url);
+        stations = await res.json();
+        renderStations();
+      } catch (e) {
+        document.getElementById('stationList').innerHTML = '<div style="text-align:center;padding:20px;color:#f87171;">加载失败，请检查网络连接</div>';
+      }
+    }
+
+    function renderStations() {
+      const container = document.getElementById('stationList');
+      if (!stations.length) {
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-sub);">暂无电台</div>';
+        return;
+      }
+      container.innerHTML = stations.map((s, idx) => `
+        <div class="station-item ${idx === currentIndex ? 'active' : ''}" onclick="selectStation(${idx})">
+          <div>
+            <div class="title">${s.name}</div>
+            <div style="font-size:12px;color:var(--text-sub);margin-top:2px;">${s.country || 'Global'}</div>
+          </div>
+          <div class="badge">${s.bitrate || 128}k</div>
+        </div>
+      `).join('');
+    }
+
+    function selectStation(idx) {
+      if (idx < 0 || idx >= stations.length) return;
+      currentIndex = idx;
+      const s = stations[idx];
+      audio.src = s.url_resolved || s.url;
+      audio.play().catch(e => console.log('Autoplay error', e));
+
+      document.getElementById('heroTitle').innerText = s.name;
+      document.getElementById('heroSubtitle').innerText = (s.tags || 'Music, Radio').split(',').slice(0, 3).join(' • ');
+      document.getElementById('miniTitle').innerText = s.name;
+      document.getElementById('miniBitrate').innerText = (s.bitrate || 128) + 'K';
+      document.getElementById('geoText').innerText = (s.country ? s.country + ' · ' : '') + (s.state || '全球漫游');
+      document.getElementById('btnPlay').innerText = '⏸';
+      document.getElementById('miniStatus').innerText = '播放中';
+
+      // 切换壁纸
+      const randomBg = wallpapers[Math.floor(Math.random() * wallpapers.length)];
+      document.getElementById('scenicBg').style.backgroundImage = `linear-gradient(rgba(10, 15, 25, 0.4), rgba(5, 8, 15, 0.85)), url('${randomBg}')`;
+
+      renderStations();
+    }
+
+    function togglePlay() {
+      if (!stations.length) return;
+      if (audio.paused) {
+        if (!audio.src) selectStation(currentIndex);
+        else {
+          audio.play();
+          document.getElementById('btnPlay').innerText = '⏸';
+          document.getElementById('miniStatus').innerText = '播放中';
+        }
+      } else {
+        audio.pause();
+        document.getElementById('btnPlay').innerText = '▶';
+        document.getElementById('miniStatus').innerText = '已暂停';
+      }
+    }
+
+    function nextStation() {
+      selectStation((currentIndex + 1) % stations.length);
+    }
+
+    function prevStation() {
+      selectStation((currentIndex - 1 + stations.length) % stations.length);
+    }
+
+    function playRandom() {
+      if (!stations.length) return;
+      const randIdx = Math.floor(Math.random() * stations.length);
+      selectStation(randIdx);
+    }
+
+    function toggleDrawer() {
+      document.getElementById('leftPanel').classList.toggle('collapsed');
+    }
+
+    function toggleLike() {
+      document.getElementById('likeBtn').classList.toggle('liked');
+    }
+
+    function changeVol(v) {
+      audio.volume = v;
+    }
+
+    function setGenre(g, el) {
+      currentGenre = g;
+      el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      fetchStations();
+    }
+
+    function setCountry(c, el) {
+      currentCountry = c;
+      el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      fetchStations();
+    }
+
+    fetchStations();
+  </script>
+</body>
+</html>
