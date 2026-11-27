@@ -7,10 +7,9 @@
   <style>
     :root {
       --bg-dark: #0b0f19;
-      --card-bg: rgba(16, 22, 34, 0.8);
+      --card-bg: rgba(16, 22, 34, 0.85);
       --card-border: rgba(255, 255, 255, 0.08);
       --accent: #2dd4bf;
-      --accent-glow: rgba(45, 212, 191, 0.3);
       --text-main: #f8fafc;
       --text-sub: #94a3b8;
       --icon-color: #d1d5db;
@@ -56,6 +55,7 @@
       padding: 16px;
       gap: 12px;
       transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 10;
     }
     .left-panel.collapsed {
       transform: translateX(-100%);
@@ -116,7 +116,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 220px;
+      max-width: 200px;
     }
     .station-item .badge {
       font-size: 11px;
@@ -125,6 +125,8 @@
       border-radius: 4px;
       color: var(--text-sub);
     }
+    
+    /* 盲操手势区 */
     .hero-center {
       flex: 1;
       display: flex;
@@ -133,6 +135,7 @@
       align-items: center;
       text-align: center;
       padding: 0 40px;
+      cursor: pointer;
     }
     .geo-tag {
       position: absolute;
@@ -146,6 +149,7 @@
       font-weight: 500;
       text-shadow: 0 2px 6px rgba(0,0,0,0.6);
       transition: left 0.3s;
+      pointer-events: none;
     }
     .left-panel.collapsed ~ .geo-tag { left: 32px; }
     .hero-title {
@@ -165,14 +169,18 @@
       margin-bottom: 24px;
       text-shadow: 0 2px 8px rgba(0,0,0,0.8);
     }
-    .quote-box {
-      font-size: 15px;
-      color: rgba(255, 255, 255, 0.5);
-      letter-spacing: 2px;
+    .gesture-hint {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.35);
+      letter-spacing: 1.5px;
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: rgba(0,0,0,0.2);
     }
     .bottom-bar {
       position: relative;
-      z-index: 2;
+      z-index: 20;
       height: 84px;
       background: rgba(12, 17, 24, 0.94);
       backdrop-filter: blur(20px);
@@ -201,6 +209,14 @@
       background: rgba(255, 255, 255, 0.05);
     }
     .drawer-btn:active { background: rgba(255, 255, 255, 0.12); }
+    .fav-btn {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      color: rgba(255,255,255,0.3);
+      transition: color 0.2s;
+    }
+    .fav-btn.active { color: #f43f5e; }
     .mini-info .name {
       font-size: 16px;
       font-weight: 700;
@@ -208,7 +224,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 220px;
+      max-width: 190px;
     }
     .mini-info .tags {
       font-size: 12px;
@@ -285,13 +301,14 @@
     <div class="left-panel" id="leftPanel">
       <div class="filter-group">
         <div class="chip active" onclick="setGenre('', this)">全部</div>
+        <div class="chip" onclick="showFavorites(this)">⭐ 收藏</div>
         <div class="chip" onclick="setGenre('pop', this)">流行</div>
         <div class="chip" onclick="setGenre('classical', this)">古典</div>
         <div class="chip" onclick="setGenre('jazz', this)">爵士</div>
         <div class="chip" onclick="setGenre('rock', this)">摇滚</div>
         <div class="chip" onclick="setGenre('news', this)">新闻</div>
       </div>
-      <div class="filter-group">
+      <div class="filter-group" id="countryGroup">
         <div class="chip active" onclick="setCountry('', this)">全球</div>
         <div class="chip" onclick="setCountry('CN', this)">国内</div>
         <div class="chip" onclick="setCountry('US', this)">美国</div>
@@ -307,10 +324,11 @@
       <span style="opacity:0.8">📍</span> <span id="geoText">中国·西藏纳木错</span>
     </div>
 
-    <div class="hero-center">
+    <!-- 盲操手势交互区 -->
+    <div class="hero-center" id="gestureArea">
       <div class="hero-title" id="heroTitle">随心漫游电台</div>
       <div class="hero-subtitle" id="heroSubtitle">长城汽车 · 拿铁 DHT 专属版</div>
-      <div class="quote-box">纯音乐，请欣赏</div>
+      <div class="gesture-hint">👆 双击播放/暂停 ｜ 👈👉 左右滑屏切台</div>
     </div>
   </div>
 
@@ -319,6 +337,11 @@
       <div class="drawer-btn" onclick="toggleDrawer()" title="展开/收起电台列表">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
           <path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/>
+        </svg>
+      </div>
+      <div class="fav-btn" id="favBtn" onclick="toggleCurrentFavorite()" title="收藏当前电台">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
         </svg>
       </div>
       <div class="mini-info">
@@ -370,8 +393,10 @@
     let currentGenre = '';
     let currentCountry = '';
     let loadWatchdog = null;
+    let isFavoriteMode = false;
+    let reconnectAttempts = 0;
 
-    // 备用服务器集群列表（自动故障转移）
+    // 备用服务器集群列表（自动容灾切换）
     const API_SERVERS = [
       'https://all.api.radio-browser.info',
       'https://de1.api.radio-browser.info',
@@ -380,12 +405,12 @@
     ];
     let currentServerIndex = 0;
 
-    // 脱机备用源（断网或 API 全挂时的兜底清单）
+    // 本地脱机备用清单
     const FALLBACK_STATIONS = [
-      { name: 'CRI 中文环球广播', country: '中国', state: '北京', tags: 'News, Talk', bitrate: 128, url: 'http://sk.tingtingfm.com/live/hls/99/playlist.m3u8' },
-      { name: 'Linn Jazz (英国经典爵士)', country: '英国', state: 'Glasgow', tags: 'Jazz, HQ', bitrate: 320, url: 'http://radio.linn.co.uk:8000/autodj' },
-      { name: 'SomaFM: Groove Salad', country: '美国', state: 'San Francisco', tags: 'Chillout, Ambient', bitrate: 128, url: 'https://ice2.somafm.com/groovesalad-128-mp3' },
-      { name: 'Classic FM (经典古典)', country: '英国', state: 'London', tags: 'Classical', bitrate: 128, url: 'http://media-ice.musicradio.com/ClassicFMMP3' }
+      { stationuuid: 'cn-cri', name: 'CRI 中文环球广播', country: '中国', state: '北京', tags: 'News, Talk', bitrate: 128, url: 'http://sk.tingtingfm.com/live/hls/99/playlist.m3u8' },
+      { stationuuid: 'uk-linn', name: 'Linn Jazz (经典爵士)', country: '英国', state: 'Glasgow', tags: 'Jazz, HQ', bitrate: 320, url: 'http://radio.linn.co.uk:8000/autodj' },
+      { stationuuid: 'us-soma', name: 'SomaFM: Groove Salad', country: '美国', state: 'San Francisco', tags: 'Chillout, Ambient', bitrate: 128, url: 'https://ice2.somafm.com/groovesalad-128-mp3' },
+      { stationuuid: 'uk-classic', name: 'Classic FM (经典古典)', country: '英国', state: 'London', tags: 'Classical', bitrate: 128, url: 'http://media-ice.musicradio.com/ClassicFMMP3' }
     ];
 
     const wallpapers = [
@@ -395,13 +420,61 @@
       'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=80'
     ];
 
-    // 带超时与容灾转移的统一请求机制
+    function getStoredFavorites() {
+      try {
+        return JSON.parse(localStorage.getItem('latte_radio_favs') || '[]');
+      } catch (e) { return []; }
+    }
+
+    function saveStoredFavorites(favs) {
+      localStorage.setItem('latte_radio_favs', JSON.stringify(favs));
+    }
+
+    function isCurrentStationLiked() {
+      if (!stations.length) return false;
+      const cur = stations[currentIndex];
+      const favs = getStoredFavorites();
+      return favs.some(f => (f.stationuuid && f.stationuuid === cur.stationuuid) || f.name === cur.name);
+    }
+
+    function toggleCurrentFavorite() {
+      if (!stations.length) return;
+      const cur = stations[currentIndex];
+      let favs = getStoredFavorites();
+      const idx = favs.findIndex(f => (f.stationuuid && f.stationuuid === cur.stationuuid) || f.name === cur.name);
+      if (idx >= 0) {
+        favs.splice(idx, 1);
+        document.getElementById('favBtn').classList.remove('active');
+      } else {
+        favs.push(cur);
+        document.getElementById('favBtn').classList.add('active');
+      }
+      saveStoredFavorites(favs);
+      if (isFavoriteMode) {
+        stations = favs;
+        renderStations();
+      }
+    }
+
+    function showFavorites(el) {
+      isFavoriteMode = true;
+      el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('countryGroup').style.display = 'none';
+      stations = getStoredFavorites();
+      if (!stations.length) {
+        document.getElementById('stationList').innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-sub);">暂无收藏电台<br><span style="font-size:12px;opacity:0.6;">在播放时点击左下角红心收藏</span></div>';
+      } else {
+        renderStations();
+      }
+    }
+
     async function fetchWithFallback(queryPath) {
       for (let i = 0; i < API_SERVERS.length; i++) {
         const srv = API_SERVERS[(currentServerIndex + i) % API_SERVERS.length];
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 4000); // 4秒超时
+          const timer = setTimeout(() => controller.abort(), 4000);
           const res = await fetch(`${srv}${queryPath}`, { signal: controller.signal });
           clearTimeout(timer);
           if (res.ok) {
@@ -409,26 +482,31 @@
             return await res.json();
           }
         } catch (e) {
-          console.warn(`节点 ${srv} 访问不畅，尝试下一个集群镜像...`);
+          console.warn(`节点 ${srv} 故障，切换备用镜像...`);
         }
       }
-      throw new Error('所有目录镜像节点均不可达');
+      throw new Error('All nodes unreachable');
     }
 
     async function fetchStations() {
+      isFavoriteMode = false;
+      document.getElementById('countryGroup').style.display = 'flex';
       try {
         let path = '/json/stations/search?limit=60&hidebroken=true&order=clickcount&reverse=true';
         if (currentGenre) path += `&tag=${encodeURIComponent(currentGenre)}`;
         if (currentCountry) path += `&countrycode=${encodeURIComponent(currentCountry)}`;
         
         stations = await fetchWithFallback(path);
+        // 保存一份到本地作为最近列表缓存
+        localStorage.setItem('latte_last_stations', JSON.stringify(stations.slice(0, 30)));
         renderStations();
       } catch (e) {
         console.error(e);
-        // 使用兜底清单
-        stations = FALLBACK_STATIONS;
+        // 依次降级：读取上次缓存 -> 读取预置兜底
+        const cached = localStorage.getItem('latte_last_stations');
+        stations = cached ? JSON.parse(cached) : FALLBACK_STATIONS;
         renderStations();
-        document.getElementById('miniStatus').innerText = '脱机精选源';
+        document.getElementById('miniStatus').innerText = '离线缓存源';
       }
     }
 
@@ -469,18 +547,18 @@
     function selectStation(idx) {
       if (idx < 0 || idx >= stations.length) return;
       currentIndex = idx;
+      reconnectAttempts = 0;
       const s = stations[idx];
       
       if (loadWatchdog) clearTimeout(loadWatchdog);
-      document.getElementById('miniStatus').innerText = '缓冲中...';
+      document.getElementById('miniStatus').innerText = '连接中...';
 
       audio.src = s.url_resolved || s.url;
       audio.play().catch(e => console.log('Autoplay error', e));
 
-      // 6 秒看门狗机制：若音频死链无响应，自动跳至下一台
+      // 6秒看门狗
       loadWatchdog = setTimeout(() => {
         if (audio.paused || audio.readyState === 0) {
-          console.warn('当前流超时或已断开，自动切往下一台');
           document.getElementById('miniStatus').innerText = '跳过死链';
           nextStation();
         }
@@ -493,22 +571,46 @@
       document.getElementById('geoText').innerText = (s.country ? s.country + ' · ' : '') + (s.state || '全球漫游');
       updatePlayIcon(true);
 
+      if (isCurrentStationLiked()) {
+        document.getElementById('favBtn').classList.add('active');
+      } else {
+        document.getElementById('favBtn').classList.remove('active');
+      }
+
+      // 告知 Android 原生通知栏更新当前电台
+      if (window.AndroidBridge && window.AndroidBridge.updateMetadata) {
+        window.AndroidBridge.updateMetadata(s.name, (s.country ? s.country + ' · ' : '') + (s.state || '全球漫游'));
+      }
+
       const randomBg = wallpapers[Math.floor(Math.random() * wallpapers.length)];
       document.getElementById('scenicBg').style.backgroundImage = `linear-gradient(rgba(10, 15, 25, 0.4), rgba(5, 8, 15, 0.88)), url('${randomBg}')`;
 
       renderStations();
     }
 
-    // 监听真实播放事件清除看门狗
+    // 播放事件监听与弱网重连心跳（平滑过隧道）
     audio.onplaying = () => {
       if (loadWatchdog) clearTimeout(loadWatchdog);
+      reconnectAttempts = 0;
       document.getElementById('miniStatus').innerText = '播放中';
+    };
+
+    audio.onwaiting = () => {
+      document.getElementById('miniStatus').innerText = '缓冲中...';
     };
 
     audio.onerror = () => {
       if (loadWatchdog) clearTimeout(loadWatchdog);
-      document.getElementById('miniStatus').innerText = '流连接受阻';
-      setTimeout(nextStation, 1200);
+      if (reconnectAttempts < 3) {
+        reconnectAttempts++;
+        document.getElementById('miniStatus').innerText = `网络波动,重连(${reconnectAttempts}/3)...`;
+        setTimeout(() => {
+          if (audio.src) audio.load(), audio.play().catch(e=>{});
+        }, reconnectAttempts * 1500);
+      } else {
+        document.getElementById('miniStatus').innerText = '切换可用电台';
+        setTimeout(nextStation, 1000);
+      }
     };
 
     function togglePlay() {
@@ -549,6 +651,16 @@
       audio.volume = v;
     }
 
+    // 原生音频焦点降音回调（供 Android 层调用）
+    window.setCarAudioVolumeDuck = function(isDuck) {
+      if (isDuck) {
+        audio.volume = 0.2; // 导航说话时压低声音到 20%
+      } else {
+        const sliderVol = parseFloat(document.getElementById('volSlider').value) || 0.8;
+        audio.volume = sliderVol; // 恢复设置音量
+      }
+    };
+
     function setGenre(g, el) {
       currentGenre = g;
       el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -562,6 +674,43 @@
       el.classList.add('active');
       fetchStations();
     }
+
+    // 盲操手势逻辑：双击切换播放/暂停，左右滑动切台
+    const gestureArea = document.getElementById('gestureArea');
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let lastTapTime = 0;
+
+    gestureArea.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    gestureArea.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].screenX;
+      const touchEndY = e.changedTouches[0].screenY;
+      const deltaX = touchEndX - touchStartX;
+      const deltaY = touchEndY - touchStartY;
+      const currentTime = new Date().getTime();
+      const tapInterval = currentTime - lastTapTime;
+
+      // 双击判定（300ms 内两次点击，且无大幅滑动）
+      if (tapInterval < 300 && Math.abs(deltaX) < 20 && Math.abs(deltaY) < 20) {
+        togglePlay();
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = currentTime;
+
+      // 左右大幅度滑动手势切台（横向滑动超过 60px 且明显大于纵向位移）
+      if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+        if (deltaX > 0) {
+          prevStation(); // 向右滑 -> 上一台
+        } else {
+          nextStation(); // 向左滑 -> 下一台
+        }
+      }
+    }, { passive: true });
 
     fetchStations();
   </script>
