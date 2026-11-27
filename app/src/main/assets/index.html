@@ -218,8 +218,6 @@
       align-items: center;
       gap: 6px;
     }
-
-    /* 样式 1:1 复刻截图：深灰白调风格按键组 */
     .controls-group {
       display: flex;
       align-items: center;
@@ -238,19 +236,9 @@
       color: var(--icon-color);
       transition: all 0.15s ease;
     }
-    .ctrl-icon-btn:hover {
-      color: var(--icon-hover);
-    }
-    .ctrl-icon-btn:active {
-      transform: scale(0.92);
-      opacity: 0.8;
-    }
-    .ctrl-icon-btn svg {
-      fill: currentColor;
-      display: block;
-    }
-
-    /* 核心播放键：灰色半透明半圆底盘，内部为平滑圆角三角 */
+    .ctrl-icon-btn:hover { color: var(--icon-hover); }
+    .ctrl-icon-btn:active { transform: scale(0.92); opacity: 0.8; }
+    .ctrl-icon-btn svg { fill: currentColor; display: block; }
     .ctrl-play-btn {
       width: 58px;
       height: 58px;
@@ -263,19 +251,9 @@
       transition: all 0.15s ease;
       color: #d1d5db;
     }
-    .ctrl-play-btn:hover {
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-    }
-    .ctrl-play-btn:active {
-      transform: scale(0.94);
-      background: rgba(255, 255, 255, 0.2);
-    }
-    .ctrl-play-btn svg {
-      fill: currentColor;
-      display: block;
-    }
-
+    .ctrl-play-btn:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+    .ctrl-play-btn:active { transform: scale(0.94); background: rgba(255, 255, 255, 0.2); }
+    .ctrl-play-btn svg { fill: currentColor; display: block; }
     .volume-box {
       display: flex;
       align-items: center;
@@ -321,7 +299,7 @@
         <div class="chip" onclick="setCountry('GB', this)">英国</div>
       </div>
       <div class="station-list" id="stationList">
-        <div style="text-align:center;padding:20px;color:var(--text-sub);">正在加载电台...</div>
+        <div style="text-align:center;padding:20px;color:var(--text-sub);">正在连接全球电台网络...</div>
       </div>
     </div>
 
@@ -349,30 +327,25 @@
       </div>
     </div>
 
-    <!-- 1:1 复刻的中间控制栏 -->
     <div class="controls-group">
-      <!-- 随机漫游 -->
       <button class="ctrl-icon-btn" onclick="playRandom()" title="随心漫游">
         <svg width="25" height="25" viewBox="0 0 24 24">
           <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.42l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.12z"/>
         </svg>
       </button>
 
-      <!-- 上一台 -->
       <button class="ctrl-icon-btn" onclick="prevStation()" title="上一台">
         <svg width="26" height="26" viewBox="0 0 24 24">
           <path d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm12.21 1.34a1 1 0 0 1 1.5.86v9.6a1 1 0 0 1-1.5.86l-7.2-4.8a1 1 0 0 1 0-1.72l7.2-4.8z"/>
         </svg>
       </button>
 
-      <!-- 核心播放/暂停键（圆盘背景 + 柔和圆角灰白键） -->
       <div class="ctrl-play-btn" id="btnPlay" onclick="togglePlay()" title="播放/暂停">
         <svg id="playIcon" width="26" height="26" viewBox="0 0 24 24" style="margin-left: 2px;">
           <path d="M8 6.82v10.36c0 .79.87 1.27 1.54.84l8.14-5.18c.62-.39.62-1.29 0-1.69L9.54 5.98C8.87 5.55 8 6.03 8 6.82z"/>
         </svg>
       </div>
 
-      <!-- 下一台 -->
       <button class="ctrl-icon-btn" onclick="nextStation()" title="下一台">
         <svg width="26" height="26" viewBox="0 0 24 24">
           <path d="M18 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm-12.21 1.34a1 1 0 0 0-1.5.86v9.6a1 1 0 0 0 1.5.86l7.2-4.8a1 1 0 0 0 0-1.72l-7.2-4.8z"/>
@@ -396,6 +369,24 @@
     let currentIndex = 0;
     let currentGenre = '';
     let currentCountry = '';
+    let loadWatchdog = null;
+
+    // 备用服务器集群列表（自动故障转移）
+    const API_SERVERS = [
+      'https://all.api.radio-browser.info',
+      'https://de1.api.radio-browser.info',
+      'https://nl1.api.radio-browser.info',
+      'https://at1.api.radio-browser.info'
+    ];
+    let currentServerIndex = 0;
+
+    // 脱机备用源（断网或 API 全挂时的兜底清单）
+    const FALLBACK_STATIONS = [
+      { name: 'CRI 中文环球广播', country: '中国', state: '北京', tags: 'News, Talk', bitrate: 128, url: 'http://sk.tingtingfm.com/live/hls/99/playlist.m3u8' },
+      { name: 'Linn Jazz (英国经典爵士)', country: '英国', state: 'Glasgow', tags: 'Jazz, HQ', bitrate: 320, url: 'http://radio.linn.co.uk:8000/autodj' },
+      { name: 'SomaFM: Groove Salad', country: '美国', state: 'San Francisco', tags: 'Chillout, Ambient', bitrate: 128, url: 'https://ice2.somafm.com/groovesalad-128-mp3' },
+      { name: 'Classic FM (经典古典)', country: '英国', state: 'London', tags: 'Classical', bitrate: 128, url: 'http://media-ice.musicradio.com/ClassicFMMP3' }
+    ];
 
     const wallpapers = [
       'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80',
@@ -404,24 +395,47 @@
       'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=80'
     ];
 
+    // 带超时与容灾转移的统一请求机制
+    async function fetchWithFallback(queryPath) {
+      for (let i = 0; i < API_SERVERS.length; i++) {
+        const srv = API_SERVERS[(currentServerIndex + i) % API_SERVERS.length];
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 4000); // 4秒超时
+          const res = await fetch(`${srv}${queryPath}`, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            currentServerIndex = (currentServerIndex + i) % API_SERVERS.length;
+            return await res.json();
+          }
+        } catch (e) {
+          console.warn(`节点 ${srv} 访问不畅，尝试下一个集群镜像...`);
+        }
+      }
+      throw new Error('所有目录镜像节点均不可达');
+    }
+
     async function fetchStations() {
       try {
-        let url = 'https://de1.api.radio-browser.info/json/stations/search?limit=60&hidebroken=true&order=clickcount&reverse=true';
-        if (currentGenre) url += `&tag=${encodeURIComponent(currentGenre)}`;
-        if (currentCountry) url += `&countrycode=${encodeURIComponent(currentCountry)}`;
+        let path = '/json/stations/search?limit=60&hidebroken=true&order=clickcount&reverse=true';
+        if (currentGenre) path += `&tag=${encodeURIComponent(currentGenre)}`;
+        if (currentCountry) path += `&countrycode=${encodeURIComponent(currentCountry)}`;
         
-        const res = await fetch(url);
-        stations = await res.json();
+        stations = await fetchWithFallback(path);
         renderStations();
       } catch (e) {
-        document.getElementById('stationList').innerHTML = '<div style="text-align:center;padding:20px;color:#f87171;">加载失败，请检查网络连接</div>';
+        console.error(e);
+        // 使用兜底清单
+        stations = FALLBACK_STATIONS;
+        renderStations();
+        document.getElementById('miniStatus').innerText = '脱机精选源';
       }
     }
 
     function renderStations() {
       const container = document.getElementById('stationList');
       if (!stations.length) {
-        container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-sub);">暂无电台</div>';
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-sub);">暂无可用电台</div>';
         return;
       }
       container.innerHTML = stations.map((s, idx) => `
@@ -443,14 +457,12 @@
             <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
           </svg>
         `;
-        document.getElementById('miniStatus').innerText = '播放中';
       } else {
         btn.innerHTML = `
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="margin-left: 2px;">
             <path d="M8 6.82v10.36c0 .79.87 1.27 1.54.84l8.14-5.18c.62-.39.62-1.29 0-1.69L9.54 5.98C8.87 5.55 8 6.03 8 6.82z"/>
           </svg>
         `;
-        document.getElementById('miniStatus').innerText = '已暂停';
       }
     }
 
@@ -458,8 +470,21 @@
       if (idx < 0 || idx >= stations.length) return;
       currentIndex = idx;
       const s = stations[idx];
+      
+      if (loadWatchdog) clearTimeout(loadWatchdog);
+      document.getElementById('miniStatus').innerText = '缓冲中...';
+
       audio.src = s.url_resolved || s.url;
       audio.play().catch(e => console.log('Autoplay error', e));
+
+      // 6 秒看门狗机制：若音频死链无响应，自动跳至下一台
+      loadWatchdog = setTimeout(() => {
+        if (audio.paused || audio.readyState === 0) {
+          console.warn('当前流超时或已断开，自动切往下一台');
+          document.getElementById('miniStatus').innerText = '跳过死链';
+          nextStation();
+        }
+      }, 6000);
 
       document.getElementById('heroTitle').innerText = s.name;
       document.getElementById('heroSubtitle').innerText = (s.tags || 'Music, Radio').split(',').slice(0, 3).join(' • ');
@@ -474,6 +499,18 @@
       renderStations();
     }
 
+    // 监听真实播放事件清除看门狗
+    audio.onplaying = () => {
+      if (loadWatchdog) clearTimeout(loadWatchdog);
+      document.getElementById('miniStatus').innerText = '播放中';
+    };
+
+    audio.onerror = () => {
+      if (loadWatchdog) clearTimeout(loadWatchdog);
+      document.getElementById('miniStatus').innerText = '流连接受阻';
+      setTimeout(nextStation, 1200);
+    };
+
     function togglePlay() {
       if (!stations.length) return;
       if (audio.paused) {
@@ -481,10 +518,12 @@
         else {
           audio.play();
           updatePlayIcon(true);
+          document.getElementById('miniStatus').innerText = '播放中';
         }
       } else {
         audio.pause();
         updatePlayIcon(false);
+        document.getElementById('miniStatus').innerText = '已暂停';
       }
     }
 
