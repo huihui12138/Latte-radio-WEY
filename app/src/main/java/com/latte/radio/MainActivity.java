@@ -1,12 +1,16 @@
 package com.latte.radio;
 
 import android.annotation.SuppressLint;
+import android.app.PictureInPictureParams;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.util.Rational;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -75,13 +79,17 @@ public class MainActivity extends AppCompatActivity {
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setAllowFileAccess(true);
 
-        // 注册给 JS 的本地桥接对象
         webView.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void updateMetadata(String title, String subtitle) {
                 if (isBound && radioService != null) {
                     radioService.startForegroundWithMeta(title, subtitle);
                 }
+            }
+
+            @JavascriptInterface
+            public void enterPiP() {
+                runOnUiThread(() -> enterPictureInPicture());
             }
         }, "AndroidBridge");
 
@@ -90,10 +98,37 @@ public class MainActivity extends AppCompatActivity {
 
         webView.loadUrl("file:///android_asset/index.html");
 
-        // 绑定前台播放服务
         Intent intent = new Intent(this, RadioService.class);
         startService(intent);
         bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE);
+    }
+
+    public void enterPictureInPicture() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                PictureInPictureParams params = new PictureInPictureParams.Builder()
+                        .setAspectRatio(new Rational(16, 9))
+                        .build();
+                enterPictureInPictureMode(params);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        webView.evaluateJavascript("window.onPiPChanged && window.onPiPChanged(" + isInPictureInPictureMode + ");", null);
+        if (!isInPictureInPictureMode) {
+            hideSystemUI();
+        }
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        enterPictureInPicture();
     }
 
     private void hideSystemUI() {
